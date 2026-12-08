@@ -1,5 +1,7 @@
 name: CI
 
+# Tolerate missing lock file for repos without package-lock.json
+
 on:
   push:
     branches: [ main ]
