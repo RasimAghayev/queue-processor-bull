@@ -42,18 +42,21 @@ Feature requests are welcome! Create an issue using the **Feature Request** temp
 
 ### Branch Naming
 
-All feature/fix branches must follow the pattern:
+All branches must follow the pattern:
 
 ```
-phase-<n>/<topic>
+<type>/<issue>-<slug>
 ```
 
 Examples:
-- `phase-15/community-standards`
-- `phase-6/upgrade-php-8.3`
-- `phase-8/add-user-authentication`
+- `feat/42-retry-backoff`
+- `fix/57-stalled-job-cleanup`
 
-Branches are cut from `test` (the integration branch).
+Allowed types: `feat fix chore docs test refactor perf ci build style security sync` (`sync/*` is used by the back-merge automation).
+
+Branches are cut from `test` (the integration branch) and opened as pull requests into `test`.
+Changes are promoted `test` → `preview` → `main`; direct pushes and force-pushes to `test`, `preview` and `main` are not allowed.
+Dependency bot branches (`dependabot/*`, `renovate/*`) target `preview`.
 
 ### Commit Convention
 
@@ -78,10 +81,10 @@ Use `!` or `BREAKING CHANGE:` for breaking changes.
 **Before opening a PR, you must run locally and pass:**
 
 ```bash
-make verify
+docker run --rm -v "$PWD:/app" -w /app node:20-alpine sh -c "npm install && npm run lint && npm test"
 ```
 
-This runs: Docker build, lint, static analysis, and tests. **Never use `--no-verify`**.
+This installs dependencies, runs ESLint and the test script. **Never use `--no-verify`**.
 
 ### PR Checklist
 
@@ -106,8 +109,7 @@ feat(auth): add JWT token refresh endpoint
 
 ### Prerequisites
 
-- Docker 24+ and Docker Compose v2+
-- GNU Make 3.81+ (`winget install GnuWin32.Make` on Windows)
+- Docker 24+
 - Git
 
 ### Workflow
@@ -120,23 +122,19 @@ cd queue-processor-bull
 # 2. Create feature branch from 'test'
 git fetch origin
 git checkout test
-git checkout -b phase-<n>/<topic>
+git checkout -b <type>/<issue>-<slug>
 
-# 3. Start development environment
-make up
+# 3. Make your changes
 
-# 4. Write code inside the container
-make shell  # or use your IDE with Dev Containers
+# 4. Verify before commit (inside a Node container)
+docker run --rm -v "$PWD:/app" -w /app node:20-alpine sh -c "npm install && npm run lint && npm test"
 
-# 5. Verify before commit
-make verify
-
-# 6. Commit (Conventional Commits)
+# 5. Commit (Conventional Commits)
 git add .
 git commit -m "feat(scope): description"
 
-# 7. Push and open PR to 'test'
-git push origin phase-<n>/<topic>
+# 6. Push and open PR to 'test'
+git push origin <type>/<issue>-<slug>
 # Open PR via GitHub UI or: gh pr create --base test
 ```
 
@@ -149,15 +147,14 @@ projects/worktrees/queue-processor-bull/
 
 ## Code Style & Standards
 
-- **Language-specific**: Follow the toolchain for your stack (see `docs/DEVELOPMENT.md`)
-- **Linting**: `make lint` must pass
-- **Static Analysis**: `make analyze` must pass
-- **Tests**: `make test` must pass with coverage threshold
+- **Language-specific**: Node.js 20 with npm (see `package.json`)
+- **Linting**: `npm run lint` must pass
+- **Tests**: `npm test` must pass
 - **No Dead Code**: Remove unused code after each upgrade
 
 ## Review Process
 
-1. **One PR per phase per repo** — each phase produces one PR
+1. **One issue per PR** — each change has an issue, a `<type>/<issue>-<slug>` branch and a PR into `test` that closes it
 2. **Maintainers merge after CI is green** on both GitHub and GitLab
 3. **Required checks**: build, lint, test, security scan, dependency audit
 4. **Branch protection**: No direct pushes to `test`, `preview`, `main`
