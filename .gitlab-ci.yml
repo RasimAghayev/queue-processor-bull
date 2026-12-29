@@ -1,4 +1,4 @@
-﻿stages:
+stages:
   - install
   - test
   - lint
@@ -7,21 +7,23 @@
 install:
   image: node:20-alpine
   script:
-    - npm ci
+    - npm install --no-audit --no-fund
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
 
 test:
   image: node:20-alpine
   needs: ["install"]
   script:
-    - npm test 2>/dev/null || echo "no test script"
-  allow_failure: true
+    - npm test
 
 lint:
   image: node:20-alpine
   needs: ["install"]
   script:
-    - npx eslint . 2>/dev/null || echo "lint skipped"
-  allow_failure: true
+    - npm run lint
 
 validate:
   image: alpine:3.20
